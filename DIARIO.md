@@ -43,7 +43,7 @@ e correggere gli errori (vedi Prossimi passi).
 
 ## Stato attuale
 
-- **2026-12-01: sezione TV e menu a pulsanti (scheda casa, Finanze, Impostazioni), parità con l'Android `03ce3e2`**: sul ramo `feat/tv-e-megamenu` (commit `13d5ed5`, spinto): **COMPILA in CI, 563 test, 0 falliti, 1 saltato (run 46692960109)**; visti gli screenshot `casehub`, `tv`, `finance`, `profile` (in scuro). Non unito a `main`, mai provato su iPhone.
+- **2026-12-01: sezione TV e menu a pulsanti (scheda casa, Finanze, Impostazioni), parità con l'Android `03ce3e2`**: sul ramo `feat/tv-e-megamenu` (commit `13d5ed5`, spinto): **COMPILA in CI, 563 test, 0 falliti, 1 saltato (run 46692960109)**; visti gli screenshot `casehub`, `tv`, `finance`, `profile` (in scuro). **Unito in `main` (`f3587e1`) e spinto il 2026-12-01; CI su `main` verde (run 46699591684, 563 test, 0 falliti, 1 saltato).** Mai provato su iPhone; nessun build TestFlight avviato.
 - Nota 2026-12-01: i blocchi più sotto che dicono «ramo NON unito / NON compilato» per Alloggiati e Finanze sono superati: dal 2026-11-08 sono in `main` e compilati. L'ultima CI su `main` (`7820f38`, 2026-11-10) è verde.
 - **2026-11-10: nuova prenotazione manuale: tornando indietro dal check-in si chiede «Salva come bozza / Cancella / Continua»** (parità con l'Android) scritto, NON compilato, NON committato (vedi Registro).
 - **2026-11-10: Impostazioni a categorie + sottomenù Collaboratori + icona ingranaggio** (parità con l'Android) committati e pushati (`a8319bb`), NON compilati qui: l'esito della CI non è stato controllato (vedi voce del Registro).
@@ -79,7 +79,7 @@ e correggere gli errori (vedi Prossimi passi).
 
 ## Prossimi passi (in ordine)
 
-- **`feat/tv-e-megamenu`**: CI verde; da unire in `main` con l'ok del titolare (il push su `main` rilancia la CI; TestFlight parte solo a mano). Su un iPhone vero restano da provare: collegare una TV, aprire le sezioni dei tre menu, il tour (nello screenshot si vede solo il primo passo: i passi Finanze e Booking non sono verificati).
+- **TV e menu a pulsanti** (in `main`): su un iPhone vero restano da provare il collegamento di una TV (con i fogli Rinomina/Rimuovi), l'apertura delle sezioni dei tre menu e il tour (nello screenshot si vede solo il primo passo: i passi Finanze e Booking non sono verificati). Per il telefono serve un build TestFlight, avviato a mano.
 0. ~~Eseguire push e verificare la compilazione in CI su GitHub Actions con esecuzione suite completa~~ — **FATTO: CI verde, 416 test passati, 0 falliti (run 42033523783)**.
 1. Test su iPhone reale: impostare la firma del codice (Apple Developer Account per TestFlight o Apple ID gratuito con Xcode su Mac collegato via USB).
 2. Provare l'accesso su dispositivo reale: login Google funziona con il backend attuale; per Sign in with Apple verificare deploy delle regole da `feat/apple-signin-host`.
