@@ -43,7 +43,7 @@ e correggere gli errori (vedi Prossimi passi).
 
 ## Stato attuale
 
-- **2026-12-01: sezione TV e menu a pulsanti (scheda casa, Finanze, Impostazioni), parità con l'Android `03ce3e2`**: scritti sul ramo locale `feat/tv-e-megamenu`, **NON compilati, NON committati, NON spinti, mai visti a schermo** (vedi Registro).
+- **2026-12-01: sezione TV e menu a pulsanti (scheda casa, Finanze, Impostazioni), parità con l'Android `03ce3e2`**: sul ramo `feat/tv-e-megamenu` (commit `13d5ed5`, spinto): **COMPILA in CI, 563 test, 0 falliti, 1 saltato (run 46692960109)**; visti gli screenshot `casehub`, `tv`, `finance`, `profile` (in scuro). Non unito a `main`, mai provato su iPhone.
 - Nota 2026-12-01: i blocchi più sotto che dicono «ramo NON unito / NON compilato» per Alloggiati e Finanze sono superati: dal 2026-11-08 sono in `main` e compilati. L'ultima CI su `main` (`7820f38`, 2026-11-10) è verde.
 - **2026-11-10: nuova prenotazione manuale: tornando indietro dal check-in si chiede «Salva come bozza / Cancella / Continua»** (parità con l'Android) scritto, NON compilato, NON committato (vedi Registro).
 - **2026-11-10: Impostazioni a categorie + sottomenù Collaboratori + icona ingranaggio** (parità con l'Android) committati e pushati (`a8319bb`), NON compilati qui: l'esito della CI non è stato controllato (vedi voce del Registro).
@@ -79,7 +79,7 @@ e correggere gli errori (vedi Prossimi passi).
 
 ## Prossimi passi (in ordine)
 
-- **`feat/tv-e-megamenu`**: con l'ok del titolare, commit, push del ramo e `gh workflow run ios.yml --ref feat/tv-e-megamenu` (la CI parte da sola solo su `main`); correggere gli errori (aspettarsi più giri), guardare gli screenshot `casehub`, `tv`, `finance`, `profile`, `tour`, poi unire in `main`. Su un iPhone vero restano da provare: collegare una TV, il tour (passi Finanze e Booking).
+- **`feat/tv-e-megamenu`**: CI verde; da unire in `main` con l'ok del titolare (il push su `main` rilancia la CI; TestFlight parte solo a mano). Su un iPhone vero restano da provare: collegare una TV, aprire le sezioni dei tre menu, il tour (nello screenshot si vede solo il primo passo: i passi Finanze e Booking non sono verificati).
 0. ~~Eseguire push e verificare la compilazione in CI su GitHub Actions con esecuzione suite completa~~ — **FATTO: CI verde, 416 test passati, 0 falliti (run 42033523783)**.
 1. Test su iPhone reale: impostare la firma del codice (Apple Developer Account per TestFlight o Apple ID gratuito con Xcode su Mac collegato via USB).
 2. Provare l'accesso su dispositivo reale: login Google funziona con il backend attuale; per Sign in with Apple verificare deploy delle regole da `feat/apple-signin-host`.
@@ -159,6 +159,10 @@ e correggere gli errori (vedi Prossimi passi).
 - Per i link d'invito `https://siciliahost.com/invito/CODICE` sull'iPhone: servire `https://siciliahost.com/.well-known/apple-app-site-association` dal sito (repo Siciliahost.it, come già si fa con `assetlinks.json` per Android) con l'ID dell'app (Team ID + Bundle ID).
 
 ## Registro (più recente in alto)
+
+### 2026-12-01 — Claude Sonnet 5.5 — CI verde per TV e menu a pulsanti
+- Con l'ok del titolare: commit `13d5ed5`, push di `feat/tv-e-megamenu`, `gh workflow run ios.yml`. Run 46692960109 verde al primo giro: 563 test, 0 falliti, 1 saltato; nuovi `TvLogicTests` 10, `TvModelTests` 14, `FinanceHubTests` 4, `ProfileHubTests` 3, tutti passati. La voce qui sotto («NON compilato») descrive lo stato prima di questo giro.
+- Screenshot guardati: `casehub-light`, `tv-light`, `finance-light`, `profile-dark`, `tour-light` (solo il primo passo). Sono anteprime con dati inventati: l'apertura delle sezioni, i fogli della TV e le callable vere NON sono provati.
 
 ### 2026-12-01 — Claude Sonnet 5.5 (Windows senza Swift) — Sezione TV e menu a pulsanti (parità con l'Android `03ce3e2`)
 - Richiesta: «l'app iOS è indietro rispetto a quella Android, sincronizza i lavori». Differenza vera rispetto all'ultimo allineamento (`5b498a9`): sezione TV (`c228aa8`) e «megamenu» (`ee75761`); il resto sono numeri di versione.
