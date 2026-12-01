@@ -11,15 +11,15 @@ struct SettingsItem {
     let action: () -> Void
 }
 
-/// Una categoria: occhiello e, sotto, una sola scheda con le voci separate da una linea sottile.
+/// Le voci di una categoria: una sola scheda con le voci separate da una linea sottile, con un eventuale occhiello.
 struct SettingsGroup: View {
-    let title: String
+    var title: String? = nil
     let items: [SettingsItem]
     var emptyText: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: Dimens.itemSpacing) {
-            SectionLabel(title).padding(.top, Dimens.itemSpacing)
+            if let title { SectionLabel(title).padding(.top, Dimens.itemSpacing) }
             if items.isEmpty {
                 if let emptyText {
                     Text(emptyText).appStyle(.bodyMedium).foregroundStyle(Theme.onSurface)

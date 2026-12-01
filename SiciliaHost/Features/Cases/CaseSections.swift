@@ -3,36 +3,23 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 // Le sezioni della scheda casa (`CaseSections.kt`, `SitePhotosSection.kt`, `SiteTranslationsSection.kt`,
-// `SiteFormParts.kt`). I campi sono quelli dei vecchi form Immobili e Sito, solo spostati in sezioni comprimibili.
+// `SiteFormParts.kt`). I campi sono quelli dei vecchi form Immobili e Sito, solo spostati nelle sezioni del menu.
 
-/// Una sezione comprimibile: titolo da toccare e, se aperta, il contenuto.
-struct CaseSectionCard<Content: View>: View {
-    let title: String
-    let expanded: Bool
-    let onToggle: () -> Void
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button(action: onToggle) {
-                HStack {
-                    Text(title).appStyle(.titleMedium).foregroundStyle(Theme.primary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                        .foregroundStyle(Theme.onSurfaceVariant)
-                        .accessibilityLabel(expanded ? "Comprimi" : "Espandi")
-                }
-                .padding(Dimens.cardPadding)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            if expanded {
-                VStack(alignment: .leading, spacing: Dimens.itemSpacing) { content() }
-                    .padding([.horizontal, .bottom], Dimens.cardPadding)
-            }
+extension CaseSection {
+    /// L'icona di ogni sezione nel menu.
+    var systemImage: String {
+        switch self {
+        case .stato: return "globe"
+        case .informazioni: return "info.circle"
+        case .prezzi: return "eurosign.circle"
+        case .foto: return "photo.on.rectangle"
+        case .contenuti: return "doc.text"
+        case .posizione: return "mappin.and.ellipse"
+        case .infoOspiti: return "wifi"
+        case .orari: return "clock"
+        case .tv: return "tv"
+        case .gestione: return "gearshape"
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .appCard()
     }
 }
 
@@ -210,6 +197,9 @@ struct GestioneSection: View {
 
     @State private var picking = false
 
+    /// Dove il tour guidato fa scorrere la sezione.
+    static let bookingImportAnchor = "bookingImport"
+
     var body: some View {
         SubsectionTitle(text: "Sincronizzazione calendari (iCal)")
         AppTextField(label: "URL iCal Airbnb", text: $draft.icalUrlAirbnb, keyboard: .URL, capitalization: .never)
@@ -225,6 +215,7 @@ struct GestioneSection: View {
                 Button("Importa Excel Booking") { picking = true }
                     .buttonStyle(.appOutlined)
                     .tourTarget(.caseBookingImport)
+                    .id(Self.bookingImportAnchor)
             }
             if isOwner { Button("Membri e inviti", action: onOpenMembers).buttonStyle(.appOutlined) }
         }
@@ -489,14 +480,6 @@ struct SitePhotosSection: View {
 }
 
 // MARK: Stato e pubblicazione
-
-/// Dove si corregge ciascuna voce della checklist "Mancano".
-func sectionForMissing(_ label: String) -> CaseSection {
-    if label == WizardLogic.missingCin { return .informazioni }
-    if label.hasPrefix("Zona") { return .posizione }
-    if label.hasPrefix("Almeno una foto") { return .foto }
-    return .prezzi
-}
 
 struct StatoSection: View {
     let item: CaseItem

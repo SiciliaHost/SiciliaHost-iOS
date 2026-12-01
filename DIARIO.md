@@ -18,6 +18,8 @@
 
 ## Baseline Android (spec di riferimento)
 
+**Aggiornata il 2026-12-01: `main` `03ce3e2` (2026-11-30, versione 1.4).** Fuori dalla baseline, perché non uniti in `main` su Android: `feat/codice-guesthub-ota` («Invito per l'ospite», anche il backend non è rilasciato) e `fix/modifica-prenotazione-precedente`. `feat/launcher-tv` e `spike/tv-launcher` sono l'app della TV, non questa. Il paragrafo sotto è la storia precedente.
+
 Repo `../Androidapp` (GitHub `SiciliaHost/Androidapp`), branch **`main`**, commit `a43eb44eff144dc3c247a56f3e8e05c69132a02e` (2026-11-03).
 **Indicato dall'utente il 2026-11-03** ("ho aggiornato l'app android"). Rispetto al riferimento precedente (`app-main-2026-09-28`, `d162317`, confermato poco prima)
 aggiunge solo la scheda **Messaggi** (7 file nuovi → F1 e la nuova fase **F12**; `MainTabs`/`MainScreen`/`MainScreenViewModel` cambiati → righe F3 `parziale→F12`).
@@ -41,6 +43,8 @@ e correggere gli errori (vedi Prossimi passi).
 
 ## Stato attuale
 
+- **2026-12-01: sezione TV e menu a pulsanti (scheda casa, Finanze, Impostazioni), parità con l'Android `03ce3e2`**: scritti sul ramo locale `feat/tv-e-megamenu`, **NON compilati, NON committati, NON spinti, mai visti a schermo** (vedi Registro).
+- Nota 2026-12-01: i blocchi più sotto che dicono «ramo NON unito / NON compilato» per Alloggiati e Finanze sono superati: dal 2026-11-08 sono in `main` e compilati. L'ultima CI su `main` (`7820f38`, 2026-11-10) è verde.
 - **2026-11-10: nuova prenotazione manuale: tornando indietro dal check-in si chiede «Salva come bozza / Cancella / Continua»** (parità con l'Android) scritto, NON compilato, NON committato (vedi Registro).
 - **2026-11-10: Impostazioni a categorie + sottomenù Collaboratori + icona ingranaggio** (parità con l'Android) committati e pushati (`a8319bb`), NON compilati qui: l'esito della CI non è stato controllato (vedi voce del Registro).
 - **2026-11-08: login con email e password per tutti (richiede email verificata), registrazione e «Password dimenticata»** scritti, NON compilati qui e backend NON deployato (vedi voce del Registro).
@@ -75,6 +79,7 @@ e correggere gli errori (vedi Prossimi passi).
 
 ## Prossimi passi (in ordine)
 
+- **`feat/tv-e-megamenu`**: con l'ok del titolare, commit, push del ramo e `gh workflow run ios.yml --ref feat/tv-e-megamenu` (la CI parte da sola solo su `main`); correggere gli errori (aspettarsi più giri), guardare gli screenshot `casehub`, `tv`, `finance`, `profile`, `tour`, poi unire in `main`. Su un iPhone vero restano da provare: collegare una TV, il tour (passi Finanze e Booking).
 0. ~~Eseguire push e verificare la compilazione in CI su GitHub Actions con esecuzione suite completa~~ — **FATTO: CI verde, 416 test passati, 0 falliti (run 42033523783)**.
 1. Test su iPhone reale: impostare la firma del codice (Apple Developer Account per TestFlight o Apple ID gratuito con Xcode su Mac collegato via USB).
 2. Provare l'accesso su dispositivo reale: login Google funziona con il backend attuale; per Sign in with Apple verificare deploy delle regole da `feat/apple-signin-host`.
@@ -154,6 +159,17 @@ e correggere gli errori (vedi Prossimi passi).
 - Per i link d'invito `https://siciliahost.com/invito/CODICE` sull'iPhone: servire `https://siciliahost.com/.well-known/apple-app-site-association` dal sito (repo Siciliahost.it, come già si fa con `assetlinks.json` per Android) con l'ID dell'app (Team ID + Bundle ID).
 
 ## Registro (più recente in alto)
+
+### 2026-12-01 — Claude Sonnet 5.5 (Windows senza Swift) — Sezione TV e menu a pulsanti (parità con l'Android `03ce3e2`)
+- Richiesta: «l'app iOS è indietro rispetto a quella Android, sincronizza i lavori». Differenza vera rispetto all'ultimo allineamento (`5b498a9`): sezione TV (`c228aa8`) e «megamenu» (`ee75761`); il resto sono numeri di versione.
+- **TV**: `Core/Logic/TvLogic.swift` (codice, nome, errori, ultima connessione, parser che fallisce su risposta non valida), `Features/Cases/TvModel.swift` e `TvSection.swift`, callable `listTvDevices`/`claimTvPairing`/`updateTvDevice`/`revokeTvDevice` in `CloudFunctionsServices.swift`. Nuova `CaseSection.tv` (solo chi gestisce la casa). Le Functions risultano deployate dal 2026-11-28 (nota del progetto, non ricontrollato).
+- **Menu a pulsanti**: `UI/Style/Hub.swift` (`HubTile`, `HubGrid`; solo iPhone, niente due pannelli). Scheda casa: via le sezioni a fisarmonica, una sezione a tutta pagina con la freccia che torna al menu, bozze e Salva unici; anteprime in `Core/Logic/CasePreview.swift` (mai la password del Wi-Fi). Finanze: avvisi, filtri e saldo in cima, poi `FinanceHub.swift`. Impostazioni: intestazione e Collaboratori in cima, poi `ProfileHub.swift`. Il tour apre Gestione e scorre al pulsante Excel; sul passo del saldo le Finanze tornano al menu.
+- Differenza già esistente con l'Android, non toccata: su iOS la messa in scena di Cactus calcola la sezione della casa (`LiveAppTarget.caseSection`) ma nessuna schermata la apre.
+- Limite noto: tornando al menu, lo stato locale di una sezione si perde (es. il link scritto in Informazioni per l'import); su Android resta. Le bozze della casa NON si perdono.
+- Test nuovi: `TvTests.swift`, `HubTests.swift`; aggiornato `CaseLogicTests`. Anteprime nuove `casehub` e `tv` (aggiunte a `tools/ci_screenshots.sh`).
+- Inventario: `gen_inventario.py` ora usa il pacchetto `com/siciliahost/cactushost`; aggiunte 38 righe (quelle «compilato (portato prima…)» sono abbinate per nome di file/simbolo, **non ricontrollate caso per caso** contro i test Android), tolte 4 righe di file rimossi. `--check` esce 0 (351 file; 4 righe `parziale` preesistenti).
+- **NON compilato** (Windows senza Swift), nessun test eseguito, niente a schermo. Da guardare in CI: `FinanceView` (result builder), `FakeTvAPI` `@MainActor` conforme a `TvAPI`, `@State private var tvModel = TvModel()`, i due `.sheet(item:)` di `TvSection`, altezza uguale delle tessere nella `LazyVGrid`.
+- Non toccati i file non tracciati preesistenti (`store-screenshots.yml`, `cactus_avatar.usdz`, `glb_to_usdz.py`, `store_screenshots.sh`; quest'ultimo ha un suo elenco di schermate).
 
 ### 2026-11-10 — Claude Sonnet 5.5 (Windows senza Swift) — Agenda a mesi con barre delle prenotazioni (stile Airbnb)
 - Richiesta: il calendario dell'Agenda deve somigliare a quello di Airbnb (screenshot dell'utente): mesi che scorrono in verticale, celle con prezzo e «% di sconto», prenotazioni come barre «Nome + N». Scelte dell'utente: prezzi e sconti sì; **una casa alla volta** (menu in alto con più case).

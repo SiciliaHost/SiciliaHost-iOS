@@ -119,7 +119,7 @@ struct MainTabView: View {
         case .scorte: InventoryView(scope: scope)
         case .messaggi:
             MessagesView(model: messages, isActive: selected == .messaggi, onChatOpen: { chatOpen = $0 })
-        case .finanze: FinanceView(scope: scope)
+        case .finanze: FinanceView(scope: scope, tourTarget: tour.current?.target)
         case .case_:
             CasesView(
                 model: cases, tourTarget: tour.current?.target,

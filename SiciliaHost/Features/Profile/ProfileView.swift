@@ -3,7 +3,8 @@ import SwiftUI
 import UserNotifications
 
 /// Impostazioni (ex «Profilo», `ProfileScreen.kt`): intestazione con nome modificabile, Collaboratori in evidenza (apre il
-/// suo sottomenù), poi le voci per categoria: Le mie case, Notifiche, Guida, Privacy e sicurezza, Account, versione.
+/// suo sottomenù), poi un pulsante grande per categoria (Le mie case, Calendari, Notifiche, Guida, Privacy e sicurezza,
+/// Account) che apre le sue voci, e in fondo la versione.
 /// Non portati perché non esistono su iPhone: la riga diagnostica del Fold e il widget Cactus.
 struct ProfileView: View {
     let roleLabel: String
@@ -18,6 +19,8 @@ struct ProfileView: View {
     var showsAccountActions = true
 
     @State private var model = ProfileModel()
+    /// Nil = il menu.
+    @State private var openSection: ProfileSection?
     @State private var editingName = false
     @State private var calendarHouse: CalendarHouse?
     @State private var notificationsDenied = false
@@ -30,62 +33,41 @@ struct ProfileView: View {
     private var email: String { Auth.auth().currentUser?.email ?? "Account sconosciuto" }
 
     var body: some View {
+        let sections = ProfileSection.visible(managedCount: calendarItems.count)
+        let shown = openSection.flatMap { sections.contains($0) ? $0 : nil }
         VStack(spacing: 0) {
-            CompactTopBar(title: "Impostazioni", onBack: onBack)
+            // Dentro una categoria la freccia torna al menu, non esce dalle impostazioni.
+            CompactTopBar(title: shown?.title ?? "Impostazioni", onBack: {
+                if shown != nil { openSection = nil } else { onBack() }
+            })
             ScrollView {
                 VStack(alignment: .leading, spacing: Dimens.itemSpacing) {
-                    header
+                    if let shown {
+                        sectionContent(shown)
+                    } else {
+                        header
 
-                    // Collaboratori in primo piano, subito sotto l'intestazione.
-                    CollaboratorsCard(summary: collaboratorsSummary(collaboratorsOverview(scope)), action: onCollaborators)
+                        // Collaboratori in primo piano, subito sotto l'intestazione.
+                        CollaboratorsCard(summary: collaboratorsSummary(collaboratorsOverview(scope)), action: onCollaborators)
 
-                    SettingsGroup(title: "Le mie case", items: houseItems, emptyText: "Nessuna casa.")
+                        HubGrid(
+                            entries: sections, title: { $0.title }, systemImage: { $0.systemImage },
+                            preview: {
+                                profilePreview($0, houseNames: houseItems.map(\.title), managedCount: calendarItems.count,
+                                               notificationsOn: !notificationsDenied, email: email)
+                            },
+                            onOpen: { openSection = $0 })
 
-                    // Il calendario da incollare su Airbnb e Booking, uno per casa che l'utente gestisce.
-                    if !calendarItems.isEmpty {
-                        SettingsGroup(title: "Calendari", items: calendarItems)
+                        Text("SiciliaHost \(appVersion)")
+                            .appStyle(.labelSmall).foregroundStyle(Theme.onSurfaceVariant)
+                            .padding(.top, Dimens.sectionSpacing)
                     }
-
-                    SettingsGroup(title: "Notifiche", items: notificationItems)
-
-                    SettingsGroup(title: "Guida", items: [
-                        SettingsItem(systemImage: "play.rectangle", title: "Rivedi la presentazione") {
-                            OnboardingController.shared.introRequested = true
-                        },
-                        SettingsItem(systemImage: "safari", title: "Rivedi il tour", action: onReplayTour),
-                    ])
-
-                    SettingsGroup(title: "Privacy e sicurezza", items: [
-                        SettingsItem(systemImage: "lock.shield", title: "Come proteggiamo i tuoi dati", action: onPrivacy),
-                        SettingsItem(
-                            systemImage: "trash", title: "Schede del check-in su questo telefono",
-                            subtitle: "Le schede degli ospiti restano solo qui. Tocca per cancellarle tutte."
-                        ) { confirmClearRecords = true },
-                    ])
-
-                    SettingsGroup(title: "Account", items: [
-                        SettingsItem(systemImage: "rectangle.portrait.and.arrow.right", title: "Esci", enabled: !leaving) {
-                            guard !leaving else { return }
-                            // Nel dubbio (archivio illeggibile) si chiede conferma: uscendo le schede si cancellano.
-                            if GuestRecordStore.shared.hasUnsent() {
-                                confirmLogout = true
-                            } else {
-                                logout()
-                            }
-                        },
-                    ])
-                    if showsAccountActions {
-                        AccountActionsSection(scope: scope, onDeleted: onLogout)
-                    }
-
-                    Text("SiciliaHost \(appVersion)")
-                        .appStyle(.labelSmall).foregroundStyle(Theme.onSurfaceVariant)
-                        .padding(.top, Dimens.sectionSpacing)
                 }
                 .frame(maxWidth: 400, alignment: .leading)
                 .padding(Dimens.screenPadding)
                 .frame(maxWidth: .infinity)
             }
+            .id(shown?.rawValue ?? "menu")
         }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
@@ -120,6 +102,49 @@ struct ProfileView: View {
         }
         .sheet(isPresented: $editingName, onDismiss: { model.error = nil }) {
             EditNameSheet(model: model) { editingName = false }
+        }
+    }
+
+    @ViewBuilder
+    private func sectionContent(_ section: ProfileSection) -> some View {
+        switch section {
+        case .cases:
+            SettingsGroup(items: houseItems, emptyText: "Nessuna casa.")
+        case .calendari:
+            // Il calendario da incollare su Airbnb e Booking, uno per casa che l'utente gestisce.
+            SettingsGroup(items: calendarItems)
+        case .notifiche:
+            SettingsGroup(items: notificationItems)
+        case .guida:
+            SettingsGroup(items: [
+                SettingsItem(systemImage: "play.rectangle", title: "Rivedi la presentazione") {
+                    OnboardingController.shared.introRequested = true
+                },
+                SettingsItem(systemImage: "safari", title: "Rivedi il tour", action: onReplayTour),
+            ])
+        case .privacy:
+            SettingsGroup(items: [
+                SettingsItem(systemImage: "lock.shield", title: "Come proteggiamo i tuoi dati", action: onPrivacy),
+                SettingsItem(
+                    systemImage: "trash", title: "Schede del check-in su questo telefono",
+                    subtitle: "Le schede degli ospiti restano solo qui. Tocca per cancellarle tutte."
+                ) { confirmClearRecords = true },
+            ])
+        case .account:
+            SettingsGroup(items: [
+                SettingsItem(systemImage: "rectangle.portrait.and.arrow.right", title: "Esci", enabled: !leaving) {
+                    guard !leaving else { return }
+                    // Nel dubbio (archivio illeggibile) si chiede conferma: uscendo le schede si cancellano.
+                    if GuestRecordStore.shared.hasUnsent() {
+                        confirmLogout = true
+                    } else {
+                        logout()
+                    }
+                },
+            ])
+            if showsAccountActions {
+                AccountActionsSection(scope: scope, onDeleted: onLogout)
+            }
         }
     }
 
@@ -208,6 +233,20 @@ struct ProfileView: View {
 
     private func openNotificationSettings() {
         if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+    }
+}
+
+private extension ProfileSection {
+    /// L'icona di ogni categoria nel menu.
+    var systemImage: String {
+        switch self {
+        case .cases: return "building.2"
+        case .calendari: return "calendar"
+        case .notifiche: return "bell"
+        case .guida: return "safari"
+        case .privacy: return "lock.shield"
+        case .account: return "person.crop.circle"
+        }
     }
 }
 

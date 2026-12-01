@@ -3,7 +3,8 @@ import SwiftUI
 /// Editor a schermo intero aperto da "Contenuti della pagina".
 enum CaseSubEditor { case services, details }
 
-/// La scheda di una casa (`CaseDetailScreen.kt`): sezioni comprimibili, un solo Salva. Salvare NON richiede completezza
+/// La scheda di una casa (`CaseDetailScreen.kt`): un menu di pulsanti grandi (uno per sezione, con l'anteprima dei dati
+/// più rilevanti) che apre la sezione a tutta pagina; un solo Salva. Salvare NON richiede completezza
 /// (una bozza incompleta si salva); la completezza si controlla solo per "Invia per approvazione".
 struct CaseDetailView: View {
     let model: CasesModel
@@ -16,7 +17,9 @@ struct CaseDetailView: View {
     @State private var siteModel = SiteContentModel()
     @State private var appDraft: AppFieldsDraft
     @State private var siteDraft: SiteDraft
-    @State private var expanded: Set<CaseSection> = [.stato, .informazioni]
+    /// Nil = il menu. La sezione aperta resta qui dentro, così bozze e Salva sono uno solo.
+    @State private var openSection: CaseSection?
+    @State private var tvModel = TvModel()
     @State private var sub: CaseSubEditor?
     @State private var showLeave = false
     @State private var showPrices = false
@@ -122,9 +125,14 @@ struct CaseDetailView: View {
         let canSave = isDirty && appError == nil && errors.isEmpty && !busy
         let canToggle = site.status == .approved && scope.canEditListing(item.property)
         let canDelete = scope.isOwner(item.property)
+        let sections = CaseLogic.visibleSections(canManage: item.canManage, onSiteTrack: site.onSiteTrack)
+        let shown = openSection.flatMap { sections.contains($0) ? $0 : nil }
 
         return VStack(spacing: 0) {
-            CompactTopBar(title: title, onBack: { if isDirty { showLeave = true } else { onBack() } }) {
+            // Con una sezione aperta la freccia torna al menu, non esce dalla casa.
+            CompactTopBar(title: shown.map { "\($0.title) · \(title)" } ?? title, onBack: {
+                if shown != nil { openSection = nil } else if isDirty { showLeave = true } else { onBack() }
+            }) {
                 if canToggle || canDelete {
                     Menu {
                         if canToggle {
@@ -150,37 +158,38 @@ struct CaseDetailView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: Dimens.itemSpacing) {
-                        if !site.onSiteTrack && scope.canEditSite(item.property) {
-                            PublishOnSiteCard(busy: model.busy) {
-                                Task { if await model.startSitePublication(id) { onOpenSiteWizard(id) } }
-                            }
-                        }
-                        ForEach(CaseLogic.visibleSections(canManage: item.canManage, onSiteTrack: site.onSiteTrack)) { section in
-                            CaseSectionCard(title: section.title, expanded: expanded.contains(section)) {
-                                toggle(section)
-                            } content: {
-                                sectionContent(section, item: item, scope: scope, site: site, errors: errors,
-                                               missing: missing, dirty: isDirty) { target in
-                                    expanded.insert(target)
-                                    Task {
-                                        try? await Task.sleep(for: .milliseconds(80))
-                                        withAnimation { proxy.scrollTo(target, anchor: .top) }
-                                    }
+                        if let section = shown {
+                            sectionContent(section, item: item, scope: scope, site: site, errors: errors,
+                                           missing: missing, dirty: isDirty) { openSection = $0 }
+                        } else {
+                            if !site.onSiteTrack && scope.canEditSite(item.property) {
+                                PublishOnSiteCard(busy: model.busy) {
+                                    Task { if await model.startSitePublication(id) { onOpenSiteWizard(id) } }
                                 }
                             }
-                            .id(section)
+                            HubGrid(
+                                entries: sections, title: { $0.title }, systemImage: { $0.systemImage },
+                                preview: {
+                                    CaseLogic.sectionPreview(
+                                        $0, app: appDraft, siteDraft: current, site: site, missing: missing, errors: errors,
+                                        tvDevices: tvModel.devices, tvLoadFailed: tvModel.loadError != nil)
+                                },
+                                onOpen: { openSection = $0 })
                         }
                     }
                     .padding(Dimens.screenPadding)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                // Ogni sezione (e il menu) riparte dall'alto.
+                .id(shown?.rawValue ?? "menu")
                 .scrollDismissesKeyboard(.interactively)
-                // Tour guidato: per indicare "Importa Excel Booking" si apre e si porta in vista la sezione Gestione.
+                // Tour guidato: per indicare "Importa Excel Booking" si apre Gestione e si porta in vista il pulsante.
                 .onChange(of: tourTarget, initial: true) { _, target in
                     guard target == .caseBookingImport, item.canManage else { return }
-                    expanded.insert(.gestione)
+                    openSection = .gestione
                     Task {
                         try? await Task.sleep(for: .milliseconds(250))
-                        withAnimation { proxy.scrollTo(CaseSection.gestione, anchor: .top) }
+                        withAnimation { proxy.scrollTo(GestioneSection.bookingImportAnchor, anchor: .center) }
                     }
                 }
             }
@@ -196,6 +205,10 @@ struct CaseDetailView: View {
         .task(id: id) {
             model.clearMessages()
             await siteModel.load()
+        }
+        // Le TV servono già all'anteprima del pulsante; solo per chi gestisce la casa.
+        .task(id: item.canManage) {
+            if item.canManage { await tvModel.load(id) }
         }
         // Ogni foto cambiata ricarica anche l'elenco Case.
         .onChange(of: siteModel.photoBusy) { was, now in
@@ -244,10 +257,6 @@ struct CaseDetailView: View {
         }
     }
 
-    private func toggle(_ section: CaseSection) {
-        if expanded.contains(section) { expanded.remove(section) } else { expanded.insert(section) }
-    }
-
     @ViewBuilder
     private func sectionContent(
         _ section: CaseSection, item: CaseItem, scope: AccessScope, site: PropertySiteContent,
@@ -274,6 +283,9 @@ struct CaseDetailView: View {
         case .orari:
             if !appEnabled { SectionNote(text: "Solo il proprietario modifica questi dati.") }
             OrariRegoleSection(draft: $appDraft, enabled: appEnabled)
+        case .tv:
+            // Fuori da bozza e Salva: ogni azione sulle TV scrive subito.
+            if item.canManage { TvSection(propertyId: id, model: tvModel) }
         case .gestione:
             GestioneSection(
                 property: item.property, draft: $appDraft,

@@ -29,6 +29,14 @@ enum UIPreview {
         InventoryItem(id: "i4", propertyId: "p2", name: "Lenzuola matrimoniali", quantity: 4, lowStockThreshold: 2, category: "Biancheria"),
     ]
 
+    /// TV inventate (una già connessa, una appena collegata).
+    static var tvDevices: [TvDevice] {
+        [
+            TvDevice(tvId: "t1", name: "Soggiorno", createdAt: 0, lastSeenAt: millisFromDate(Date()), deviceModel: "Smart TV 55"),
+            TvDevice(tvId: "t2", name: "Camera", createdAt: 0, lastSeenAt: nil, deviceModel: nil),
+        ]
+    }
+
     /// Prenotazioni inventate attorno a oggi (nomi di fantasia, nessun dato reale). Senza importi: Home e Agenda.
     static var reservations: [Reservation] {
         let today = AgendaLogic.startOfDay(millisFromDate(Date()))
@@ -103,6 +111,10 @@ struct UIPreviewRoot: View {
                     [RecurringExpense(id: "f1", propertyId: "p1", description: "Internet", amount: 29.9, startMonth: "2026-01")]
                 )))
             }
+        case "casehub":
+            AppScreen { CaseHubPreview() }
+        case "tv":
+            AppScreen { TvPreview() }
         case "tour":
             AppScreen { MainTabView(scope: UIPreview.scope, router: AppRouter(), onSignOut: {}) }
                 .task {
@@ -130,6 +142,55 @@ struct UIPreviewRoot: View {
             AppScreen { Gallery() }
         default:
             Text("Anteprima sconosciuta: \(screen)")
+        }
+    }
+}
+
+/// Il menu della scheda casa con bozze inventate (la scheda vera legge da Firestore).
+private struct CaseHubPreview: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            CompactTopBar(title: "Casa Mare · Trappeto", onBack: {})
+            ScrollView {
+                HubGrid(
+                    entries: CaseSection.allCases, title: { $0.title }, systemImage: { $0.systemImage },
+                    preview: preview, onOpen: { _ in })
+                    .padding(Dimens.screenPadding)
+            }
+        }
+    }
+
+    private func preview(_ section: CaseSection) -> HubPreview {
+        var app = AppFieldsDraft()
+        app.name = "Casa Mare · Trappeto"
+        app.maxGuests = "4"
+        app.bedrooms = "2"
+        app.bathrooms = "1"
+        app.checkInTime = "15:00"
+        app.checkOutTime = "10:00"
+        var site = SiteDraft()
+        site.price = "85"
+        site.cleaningFee = "40"
+        site.zone = "Trappeto"
+        site.wifiSsid = "CasaMare"
+        return CaseLogic.sectionPreview(
+            section, app: app, siteDraft: site, site: PropertySiteContent(),
+            missing: ["Almeno una foto", WizardLogic.missingCin], errors: [:], tvDevices: UIPreview.tvDevices)
+    }
+}
+
+private struct TvPreview: View {
+    @State private var model = TvModel(preview: UIPreview.tvDevices)
+
+    var body: some View {
+        VStack(spacing: 0) {
+            CompactTopBar(title: "TV · Casa Mare", onBack: {})
+            ScrollView {
+                VStack(alignment: .leading, spacing: Dimens.itemSpacing) {
+                    TvSection(propertyId: "p1", model: model)
+                }
+                .padding(Dimens.screenPadding)
+            }
         }
     }
 }

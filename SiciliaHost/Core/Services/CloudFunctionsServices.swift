@@ -89,6 +89,26 @@ struct HostFunctionsService: InviteAPI {
     }
 }
 
+// MARK: TV delle case
+
+extension HostFunctionsService: TvAPI {
+    func listTvDevices(propertyId: String) async throws -> [TvDevice] {
+        try parseTvDevices(try await callCloud(functions, "listTvDevices", ["propertyId": propertyId]))
+    }
+
+    func claimTvPairing(propertyId: String, code: String, name: String) async throws {
+        _ = try await callCloud(functions, "claimTvPairing", ["code": code, "propertyId": propertyId, "name": name])
+    }
+
+    func renameTvDevice(tvId: String, name: String) async throws {
+        _ = try await callCloud(functions, "updateTvDevice", ["tvId": tvId, "name": name])
+    }
+
+    func revokeTvDevice(tvId: String) async throws {
+        _ = try await callCloud(functions, "revokeTvDevice", ["tvId": tvId])
+    }
+}
+
 // MARK: Ciclo di vita dell'annuncio e anagrafica host
 
 /// Lo stato (`listingStatus`) lo cambiano solo queste callable: il client non lo scrive mai.

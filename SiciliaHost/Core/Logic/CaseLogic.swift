@@ -25,7 +25,7 @@ enum CaseFilter: Hashable {
 
 /// Le sezioni della scheda casa, nell'ordine in cui compaiono.
 enum CaseSection: String, CaseIterable, Identifiable {
-    case stato, informazioni, prezzi, foto, contenuti, posizione, infoOspiti, orari, gestione
+    case stato, informazioni, prezzi, foto, contenuti, posizione, infoOspiti, orari, tv, gestione
 
     var id: String { rawValue }
 
@@ -39,6 +39,7 @@ enum CaseSection: String, CaseIterable, Identifiable {
         case .posizione: return "Posizione"
         case .infoOspiti: return "Info per gli ospiti"
         case .orari: return "Orari e regole"
+        case .tv: return "TV"
         case .gestione: return "Gestione"
         }
     }
@@ -85,9 +86,10 @@ enum CaseLogic {
         oldOriginal != newOriginal && draft == oldOriginal ? newOriginal : draft
     }
 
-    /// "Gestione" solo per chi gestisce davvero la casa; le sezioni del sito solo per le case sul percorso del sito.
+    /// "TV" e "Gestione" solo per chi gestisce davvero la casa (le callable delle TV chiedono lo stesso livello); le
+    /// sezioni del sito solo per le case sul percorso del sito.
     static func visibleSections(canManage: Bool, onSiteTrack: Bool) -> [CaseSection] {
-        CaseSection.allCases.filter { ($0 != .gestione || canManage) && (onSiteTrack || !$0.isSiteOnly) }
+        CaseSection.allCases.filter { (($0 != .gestione && $0 != .tv) || canManage) && (onSiteTrack || !$0.isSiteOnly) }
     }
 }
 

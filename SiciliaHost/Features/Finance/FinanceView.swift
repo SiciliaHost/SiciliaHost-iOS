@@ -1,10 +1,14 @@
 import SwiftUI
 
-/// Finanze (`FinanceScreen.kt`): filtri periodo/casa, bilancio, prenotazioni (→ statistiche), suggerimenti, grafici,
-/// spese per categoria (→ elenco spese), ultime spese, importi da inserire, spese fisse. I dati sono letti dal telefono.
+/// Finanze (`FinanceScreen.kt`): in cima avvisi, filtri periodo/casa e bilancio; sotto, un menu di pulsanti grandi con
+/// anteprima (prenotazioni, grafici, spese, importi da inserire, spese fisse, suggerimenti), ognuno apre la sua sezione
+/// a tutta pagina. I dati sono letti dal telefono.
 struct FinanceView: View {
     let scope: AccessScope?
+    var tourTarget: TourTarget?
     @State private var model: FinanceModel
+    /// Nil = il menu.
+    @State private var openSection: FinanceSection?
     @State private var sub: FinanceSub?
     @State private var dialog: FinanceDialog?
     @State private var recurringToDelete: RecurringExpense?
@@ -13,8 +17,9 @@ struct FinanceView: View {
     private static let recentExpenses = 5
 
     @MainActor
-    init(scope: AccessScope?, model: FinanceModel? = nil) {
+    init(scope: AccessScope?, tourTarget: TourTarget? = nil, model: FinanceModel? = nil) {
         self.scope = scope
+        self.tourTarget = tourTarget
         _model = State(initialValue: model ?? FinanceModel())
     }
 
@@ -32,6 +37,12 @@ struct FinanceView: View {
         // Si ricarica a ogni ingresso nella sezione: case, prenotazioni o regimi possono essere cambiati altrove.
         .onAppear { Task { await model.load() } }
         .onChange(of: scope) { _, _ in Task { await model.load() } }
+        // Il tour indica il saldo, che sta in cima al menu: si torna al menu se una sezione è aperta.
+        .onChange(of: tourTarget, initial: true) { _, target in
+            guard target == .finanzeBalance else { return }
+            openSection = nil
+            sub = nil
+        }
         .sheet(item: $dialog) { d in
             switch d {
             case .newExpense:
@@ -80,99 +91,158 @@ struct FinanceView: View {
                                                monthCount: Self.monthlyChartMonths, now: now)
             let platforms = FinanceStats.perPlatform(view.reservations)
             let pending = model.pending.filter { houseIds.contains($0.propertyId) }
-            ScrollView {
-                LazyVStack(spacing: Dimens.itemSpacing) {
-                    if model.showLocalNotice {
-                        LocalNoticeCard { model.dismissLocalNotice() }
-                    }
-                    if model.storeWasCorrupt {
-                        Text("Il file delle finanze non era leggibile: l'ho messo da parte e ho ripartito da zero.")
-                            .appStyle(.bodySmall).foregroundStyle(Theme.error)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    if model.loadFailed {
-                        HStack {
-                            Text("Non riesco a leggere le prenotazioni: riprova")
-                                .appStyle(.bodySmall).foregroundStyle(Theme.error)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            Button("Riprova") { Task { await model.load() } }.buttonStyle(.appText)
-                        }
-                    }
-                    FinanceFilters(model: model)
-                    BalanceOverview(totals: view.totals).tourTarget(.finanzeBalance)
-                    FinanceCard(title: "Prenotazioni", action: {
-                        Button("Statistiche") { sub = .stats }.buttonStyle(.appText)
-                    }, content: { KpiGrid(items: statsKpis(view, all: false)) })
-                    if !view.insights.isEmpty {
-                        FinanceCard(title: "Da migliorare", action: {
-                            if view.insights.count > 3 {
-                                Button("Tutti (\(view.insights.count))") { sub = .stats }.buttonStyle(.appText)
-                            }
-                        }, content: {
-                            ForEach(Array(view.insights.prefix(3).enumerated()), id: \.offset) { _, i in InsightRow(insight: i) }
-                        })
-                    }
-                    if monthly.contains(where: { $0.revenue > 0 || $0.expenses > 0 }) {
-                        FinanceSectionLabel(text: "ANDAMENTO ULTIMI \(Self.monthlyChartMonths) MESI")
-                        chartCard { MonthlyBarsChart(months: monthly).cappedFontScale() }
-                    }
-                    if view.totals.gross > 0 && view.houses.count > 1 {
-                        FinanceSectionLabel(text: "NETTO PER STRUTTURA")
-                        chartCard { PropertyBarsChart(stats: propertyStats) }
-                        FinanceSectionLabel(text: "DETTAGLIO STRUTTURE")
-                        ForEach(propertyStats, id: \.property.id) { PropertyDetailCard(stat: $0) }
-                    }
-                    if platforms.count > 1 {
-                        FinanceSectionLabel(text: "INCASSI PER PIATTAFORMA")
-                        chartCard { PlatformDonutChart(totals: platforms) }
-                    }
-
-                    FinanceCard(title: "Spese per categoria", action: {
-                        Button { dialog = .newExpense } label: { Image(systemName: "plus") }
-                            .buttonStyle(.appIcon)
-                            .accessibilityLabel("Aggiungi spesa")
-                    }, content: {
-                        if view.byCategory.isEmpty {
-                            Text("Nessuna spesa nel periodo.").appStyle(.bodySmall).foregroundStyle(Theme.onSurfaceVariant)
-                        } else {
-                            let total = view.byCategory.reduce(0) { $0 + $1.amount }
-                            BarList(entries: view.byCategory.map { ($0.category.label, $0.amount) },
-                                    valueLabel: { "\(FinanceFormat.euro0($0)) · \(FinanceFormat.pct($0 / total))" },
-                                    color: Theme.error,
-                                    onTap: { sub = .expenses(view.byCategory[$0].category) })
-                        }
-                    })
-                    if !view.expenses.isEmpty {
-                        HStack {
-                            FinanceSectionLabel(text: "ULTIME SPESE")
-                            Button("Tutte (\(view.expenses.count))") { sub = .expenses(nil) }.buttonStyle(.appText)
-                        }
-                        ForEach(Array(view.expenses.prefix(Self.recentExpenses).enumerated()),
-                                id: \.element.id) { _, e in ExpenseRow(expense: e, houseName: model.propertyName(e.propertyId)) }
-                    }
-                    if !pending.isEmpty {
-                        // Giallo, non rosso: "manca l'importo" è da rivedere, non un errore.
-                        FinanceSectionLabel(text: "IMPORTI DA INSERIRE · \(pending.count)", color: Theme.secondary)
-                        ForEach(pending) { res in
-                            PendingAmountRow(reservation: res, houseName: model.propertyName(res.propertyId)) {
-                                dialog = .gross(reservationId: res.id)
-                            }
-                        }
-                    }
-                    HStack {
-                        FinanceSectionLabel(text: "SPESE FISSE MENSILI")
-                        Button { dialog = .newRecurring } label: { Image(systemName: "plus") }
-                            .buttonStyle(.appIcon)
-                            .accessibilityLabel("Aggiungi spesa fissa mensile")
-                    }
-                    ForEach(model.recurring.filter { houseIds.contains($0.propertyId) }) { rec in
-                        RecurringRow(recurring: rec, houseName: model.propertyName(rec.propertyId)) { recurringToDelete = rec }
-                    }
+            let recurring = model.recurring.filter { houseIds.contains($0.propertyId) }
+            let sections = FinanceSection.visible(insightCount: view.insights.count)
+            let shown = openSection.flatMap { sections.contains($0) ? $0 : nil }
+            VStack(spacing: 0) {
+                if let shown {
+                    CompactTopBar(title: shown.title, onBack: { openSection = nil })
                 }
-                .padding(Dimens.screenPadding)
+                ScrollView {
+                    VStack(spacing: Dimens.itemSpacing) {
+                        if let shown {
+                            sectionContent(shown, view: view, monthly: monthly, propertyStats: propertyStats,
+                                           platforms: platforms, pending: pending, recurring: recurring)
+                        } else {
+                            notices
+                            FinanceFilters(model: model)
+                            BalanceOverview(totals: view.totals).tourTarget(.finanzeBalance)
+                            HubGrid(
+                                entries: sections, title: { $0.title }, systemImage: { $0.systemImage },
+                                preview: {
+                                    financePreview($0, view: view, pendingCount: pending.count, recurring: recurring,
+                                                   platforms: platforms)
+                                },
+                                onOpen: { openSection = $0 })
+                        }
+                    }
+                    .padding(Dimens.screenPadding)
+                    .frame(maxWidth: .infinity)
+                }
+                // Ogni sezione (e il menu) riparte dall'alto.
+                .id(shown?.rawValue ?? "menu")
+                .refreshable { await model.load() }
             }
-            .refreshable { await model.load() }
         }
+    }
+
+    @ViewBuilder
+    private func sectionContent(
+        _ section: FinanceSection, view: FinanceViewData, monthly: [FinanceStats.MonthStats],
+        propertyStats: [FinanceStats.PropertyStats], platforms: [FinanceStats.PlatformTotal],
+        pending: [FinReservation], recurring: [RecurringExpense]
+    ) -> some View {
+        switch section {
+        case .prenotazioni:
+            KpiGrid(items: statsKpis(view, all: false))
+            Button { sub = .stats } label: {
+                Text("Tutte le statistiche").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.appOutlined)
+        case .daMigliorare:
+            ForEach(Array(view.insights.enumerated()), id: \.offset) { _, insight in
+                InsightRow(insight: insight).frame(maxWidth: .infinity, alignment: .leading)
+            }
+        case .andamento:
+            charts(view: view, monthly: monthly, propertyStats: propertyStats, platforms: platforms)
+        case .spese:
+            expensesSection(view)
+        case .importi:
+            if pending.isEmpty { emptyNote("Nessun importo da inserire.") }
+            ForEach(pending) { res in
+                PendingAmountRow(reservation: res, houseName: model.propertyName(res.propertyId)) {
+                    dialog = .gross(reservationId: res.id)
+                }
+            }
+        case .speseFisse:
+            addButton("Aggiungi spesa fissa mensile") { dialog = .newRecurring }
+            if recurring.isEmpty { emptyNote("Nessuna spesa fissa.") }
+            ForEach(recurring) { rec in
+                RecurringRow(recurring: rec, houseName: model.propertyName(rec.propertyId)) {
+                    recurringToDelete = rec
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var notices: some View {
+        if model.showLocalNotice {
+            LocalNoticeCard { model.dismissLocalNotice() }
+        }
+        if model.storeWasCorrupt {
+            Text("Il file delle finanze non era leggibile: l'ho messo da parte e ho ripartito da zero.")
+                .appStyle(.bodySmall).foregroundStyle(Theme.error)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        if model.loadFailed {
+            HStack {
+                Text("Non riesco a leggere le prenotazioni: riprova")
+                    .appStyle(.bodySmall).foregroundStyle(Theme.error)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button("Riprova") { Task { await model.load() } }.buttonStyle(.appText)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func charts(
+        view: FinanceViewData, monthly: [FinanceStats.MonthStats], propertyStats: [FinanceStats.PropertyStats],
+        platforms: [FinanceStats.PlatformTotal]
+    ) -> some View {
+        let hasMonthly = monthly.contains { $0.revenue > 0 || $0.expenses > 0 }
+        let hasHouses = view.totals.gross > 0 && view.houses.count > 1
+        if !hasMonthly && !hasHouses && platforms.count <= 1 {
+            emptyNote("Ancora nessun dato da mostrare nei grafici.")
+        }
+        if hasMonthly {
+            FinanceSectionLabel(text: "ANDAMENTO ULTIMI \(Self.monthlyChartMonths) MESI")
+            chartCard { MonthlyBarsChart(months: monthly).cappedFontScale() }
+        }
+        if hasHouses {
+            FinanceSectionLabel(text: "NETTO PER STRUTTURA")
+            chartCard { PropertyBarsChart(stats: propertyStats) }
+            FinanceSectionLabel(text: "DETTAGLIO STRUTTURE")
+            ForEach(propertyStats, id: \.property.id) { PropertyDetailCard(stat: $0) }
+        }
+        if platforms.count > 1 {
+            FinanceSectionLabel(text: "INCASSI PER PIATTAFORMA")
+            chartCard { PlatformDonutChart(totals: platforms) }
+        }
+    }
+
+    @ViewBuilder
+    private func expensesSection(_ view: FinanceViewData) -> some View {
+        addButton("Aggiungi spesa") { dialog = .newExpense }
+        if view.byCategory.isEmpty {
+            emptyNote("Nessuna spesa nel periodo.")
+        } else {
+            FinanceSectionLabel(text: "PER CATEGORIA")
+            let total = view.byCategory.reduce(0) { $0 + $1.amount }
+            chartCard {
+                BarList(entries: view.byCategory.map { ($0.category.label, $0.amount) },
+                        valueLabel: { "\(FinanceFormat.euro0($0)) · \(FinanceFormat.pct($0 / total))" },
+                        color: Theme.error,
+                        onTap: { sub = .expenses(view.byCategory[$0].category) })
+            }
+            HStack {
+                FinanceSectionLabel(text: "ULTIME SPESE")
+                Button("Tutte (\(view.expenses.count))") { sub = .expenses(nil) }.buttonStyle(.appText)
+            }
+            ForEach(Array(view.expenses.prefix(Self.recentExpenses).enumerated()), id: \.offset) { _, e in
+                ExpenseRow(expense: e, houseName: model.propertyName(e.propertyId))
+            }
+        }
+    }
+
+    private func addButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Label(title, systemImage: "plus").frame(maxWidth: .infinity) }
+            .buttonStyle(.appPrimary)
+    }
+
+    private func emptyNote(_ text: String) -> some View {
+        Text(text).appStyle(.bodySmall).foregroundStyle(Theme.onSurfaceVariant)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func chartCard<C: View>(@ViewBuilder _ content: () -> C) -> some View {
@@ -180,6 +250,20 @@ struct FinanceView: View {
             .padding(Dimens.cardPadding + 2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .appCard()
+    }
+}
+
+private extension FinanceSection {
+    /// L'icona di ogni sezione nel menu.
+    var systemImage: String {
+        switch self {
+        case .prenotazioni: return "calendar.badge.checkmark"
+        case .andamento: return "chart.bar"
+        case .spese: return "doc.text"
+        case .importi: return "square.and.pencil"
+        case .speseFisse: return "repeat"
+        case .daMigliorare: return "lightbulb"
+        }
     }
 }
 

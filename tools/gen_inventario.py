@@ -17,7 +17,7 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, "docs", "INVENTARIO.md")
-PKG = ["java", "com", "example", "casevacanzeapp"]
+PKG = ["java", "com", "siciliahost", "cactushost"]
 
 # (prefisso relativo al package, fase). Il primo che combacia vince.
 RULES = [

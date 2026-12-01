@@ -100,10 +100,11 @@ final class CaseLogicTests: XCTestCase {
     func testSections() {
         XCTAssertTrue(CaseLogic.visibleSections(canManage: true, onSiteTrack: true).contains(.gestione))
         XCTAssertFalse(CaseLogic.visibleSections(canManage: false, onSiteTrack: true).contains(.gestione))
-        XCTAssertEqual(CaseLogic.visibleSections(canManage: false, onSiteTrack: true).count, CaseSection.allCases.count - 1)
-        XCTAssertEqual(CaseLogic.visibleSections(canManage: true, onSiteTrack: false), [.informazioni, .orari, .gestione])
+        XCTAssertEqual(CaseLogic.visibleSections(canManage: false, onSiteTrack: true).count, CaseSection.allCases.count - 2)
+        XCTAssertFalse(CaseLogic.visibleSections(canManage: false, onSiteTrack: true).contains(.tv))
+        XCTAssertEqual(CaseLogic.visibleSections(canManage: true, onSiteTrack: false), [.informazioni, .orari, .tv, .gestione])
         XCTAssertEqual(CaseLogic.visibleSections(canManage: false, onSiteTrack: false), [.informazioni, .orari])
-        XCTAssertEqual(CaseSection.allCases, [.stato, .informazioni, .prezzi, .foto, .contenuti, .posizione, .infoOspiti, .orari, .gestione])
+        XCTAssertEqual(CaseSection.allCases, [.stato, .informazioni, .prezzi, .foto, .contenuti, .posizione, .infoOspiti, .orari, .tv, .gestione])
     }
 
     func testRealignFollowsTheNewOriginalOnlyWhenTheDraftWasUntouched() {

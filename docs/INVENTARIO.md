@@ -1,14 +1,14 @@
 # Inventario Android → iOS
 
 **Spec di riferimento (baseline Android):** repo `Androidapp`, branch `main`, commit
-`a43eb44eff144dc3c247a56f3e8e05c69132a02e` (2026-11-03; prima: `app-main-2026-09-28` `d162317`, e ancora prima `feat/fold-finanze-selezioni` `379b5c5`). Se l'Android cambia, aggiornare questa riga e rilanciare il controllo.
+`03ce3e2` (2026-11-30; prima: `a43eb44`, `app-main-2026-09-28` `d162317`, e ancora prima `feat/fold-finanze-selezioni` `379b5c5`). Se l'Android cambia, aggiornare questa riga e rilanciare il controllo.
 Controllo di completezza (da un clone con `../Androidapp` accanto): `python tools/gen_inventario.py --check` (aggiungi `--strict` nell'audit finale di F11).
 
 Ogni file Kotlin dell'app Android (sorgenti e test) con la fase che lo porta. **Nessun file è fuori dal piano**: lo script di generazione fallisce se un file non ha fase. Aggiorna le colonne *iOS* e *Stato* man mano che porti; la fase F11 chiude solo se non resta nessuna riga con stato `—` (le uniche eccezioni ammesse sono `n/a` con motivo scritto qui).
 
 Stati: `—` da fare · `scritto` scritto ma mai compilato · `compilato` · `provato` (simulatore/dispositivo) · `n/a` non serve su iOS (motivo in nota).
 
-Totale (alla baseline): 249 file Kotlin (alle baseline precedenti 242 e 211).
+Totale (alla baseline): 351 file Kotlin (alle baseline precedenti 242 e 211).
 
 ## F1 — Livello dati completo
 
@@ -73,6 +73,18 @@ Totale (alla baseline): 249 file Kotlin (alle baseline precedenti 242 e 211).
 | `data/model/Messaging.kt` | 51 | `Core/Models/Messaging.swift` | compilato, test ok |
 | `data/repository/MessagingRepository.kt` | 144 | `Core/Services/CloudFunctionsServices.swift (MessagingService), CallableParsers.swift, Core/Logic/MessagesFormat.swift (mergeMessages, isValidPhone)` | compilato, test ok |
 | 🧪 `data/repository/MessagingRepositoryTest.kt` | 88 | `SiciliaHostTests/MessagingTests.swift` | compilato, test ok |
+| `data/repository/SiteAmounts.kt` | 15 | `Core/Services/CallableParsers.swift, Core/Finance/FinanceRepository.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| `data/repository/TvDevices.kt` | 40 | `Core/Logic/TvLogic.swift, Core/Services/CloudFunctionsServices.swift` | scritto+test |
+| 🧪 `data/alloggiati/AlloggiatiClientTest.kt` | 105 | `SiciliaHostTests/AlloggiatiTests.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| 🧪 `data/alloggiati/AlloggiatiSoapTest.kt` | 113 | `SiciliaHostTests/AlloggiatiTests.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| 🧪 `data/alloggiati/CheckinMarkTest.kt` | 19 | `SiciliaHostTests/AlloggiatiTests.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| 🧪 `data/alloggiati/CredentialCodecTest.kt` | 20 | `SiciliaHostTests/AlloggiatiTests.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| 🧪 `data/alloggiati/GuestRecordStoreTest.kt` | 112 | `SiciliaHostTests/AlloggiatiTests.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| 🧪 `data/alloggiati/ReceiptDatesTest.kt` | 62 | `SiciliaHostTests/AlloggiatiTests.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| 🧪 `data/alloggiati/SchedinaTest.kt` | 114 | `SiciliaHostTests/AlloggiatiTests.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| 🧪 `data/alloggiati/SendPlanTest.kt` | 100 | `SiciliaHostTests/AlloggiatiTests.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| 🧪 `data/repository/SiteAmountsTest.kt` | 28 | `SiciliaHostTests/CallableParsersTests.swift, SiciliaHostTests/FinanceLocalTests.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| 🧪 `data/repository/TvDevicesParseTest.kt` | 37 | `SiciliaHostTests/TvTests.swift` | scritto |
 
 ## F2 — Logica pura e utilità
 
@@ -115,6 +127,8 @@ Totale (alla baseline): 249 file Kotlin (alle baseline precedenti 242 e 211).
 | 🧪 `data/utils/PhotoLogicTest.kt` | 58 | `SiciliaHostTests/LogicTests.swift` | scritto |
 | 🧪 `data/utils/RecurringExpensesTest.kt` | 62 | `SiciliaHostTests/FinanceTests.swift` | scritto |
 | 🧪 `data/utils/ServiceImportTest.kt` | 95 | `SiciliaHostTests/LogicTests.swift` | scritto |
+| `data/utils/IcalExport.kt` | 16 | `Core/Logic/IcalExport.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| 🧪 `data/utils/IcalExportTest.kt` | 18 | `SiciliaHostTests/ProfileTests.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
 
 ## F3 — Accesso, shell, stile e navigazione
 
@@ -179,6 +193,16 @@ Totale (alla baseline): 249 file Kotlin (alle baseline precedenti 242 e 211).
 | 🧪 `ui/profile/DisplayNameTest.kt` | 30 | `SiciliaHostTests/ProfileTests.swift` | compilato, test ok |
 | 🧪 `ui/profile/PrivacyContentTest.kt` | 37 | `SiciliaHostTests/ProfileTests.swift` | compilato, test ok |
 | 🧪 `ui/profile/HouseAccessLogicTest.kt` | 78 | `SiciliaHostTests/ProfileTests.swift` | compilato, test ok |
+| `ui/common/Hub.kt` | 158 | `UI/Style/Hub.swift, Core/Logic/HubPreview.swift (solo iPhone: niente due pannelli)` | scritto |
+| `ui/login/EmailAuthLogic.kt` | 53 | `Core/Services/EmailAuthLogic.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| `ui/login/EmailPasswordSection.kt` | 130 | `Features/Login/LoginView.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| `ui/profile/AccountDeletion.kt` | 240 | `Features/Profile/AccountDeletion.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| `ui/profile/CollaboratorsScreen.kt` | 144 | `Features/Profile/CollaboratorsView.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| `ui/profile/IcalExportDialog.kt` | 88 | `Features/Profile/IcalExportSheet.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| `ui/profile/ProfileHub.kt` | 42 | `Core/Logic/ProfileHub.swift` | scritto+test |
+| 🧪 `ui/login/EmailAuthLogicTest.kt` | 41 | `SiciliaHostTests/EmailAuthLogicTests.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| 🧪 `ui/profile/AccountDeletionLogicTest.kt` | 52 | `SiciliaHostTests/AccountDeletionTests.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| 🧪 `ui/profile/ProfileHubTest.kt` | 30 | `SiciliaHostTests/HubTests.swift` | scritto |
 
 ## F4 — Home
 
@@ -199,6 +223,10 @@ Totale (alla baseline): 249 file Kotlin (alle baseline precedenti 242 e 211).
 | 🧪 `ui/calendar/CalendarGridTest.kt` | 35 | `SiciliaHostTests/AgendaTests.swift` | compilato, verde |
 | 🧪 `ui/calendar/GuestPricingTest.kt` | 85 | `SiciliaHostTests/AgendaTests.swift` | compilato, verde |
 | 🧪 `ui/calendar/PriceSelectionTest.kt` | 126 | `SiciliaHostTests/AgendaTests.swift` | compilato, verde |
+| `ui/calendar/MonthCalendarLogic.kt` | 138 | `Core/Logic/MonthCalendarLogic.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| `ui/reservation/GrossChange.kt` | 16 | `Core/Logic/AgendaLogic.swift, Features/Reservation/ReservationEditView.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| 🧪 `ui/calendar/MonthCalendarLogicTest.kt` | 151 | `SiciliaHostTests/MonthCalendarTests.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| 🧪 `ui/reservation/GrossChangeTest.kt` | 26 | `SiciliaHostTests/AgendaTests.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
 
 ## F6 — Scorte
 
@@ -216,7 +244,6 @@ Totale (alla baseline): 249 file Kotlin (alle baseline precedenti 242 e 211).
 |---|---|---|---|
 | `ui/finance/FinanceCharts.kt` | 216 | `Features/Finance/FinanceParts.swift` (grafici) | compilato |
 | `ui/finance/FinanceDetailScreens.kt` | 255 | `Features/Finance/FinanceDetailViews.swift`, `Core/Logic/FinanceViewLogic.swift` (`statsKpis`) | compilato+test |
-| `ui/finance/FinanceListKeys.kt` | 21 | `Core/Logic/FinanceViewLogic.swift` | compilato+test |
 | `ui/finance/FinanceParts.kt` | 195 | `Features/Finance/FinanceParts.swift`, `Core/Logic/FinanceViewLogic.swift` (formati) | compilato+test |
 | `ui/finance/FinanceScreen.kt` | 896 | `Features/Finance/FinanceView.swift`, `FinanceModel.swift` | compilato+test |
 | `ui/finance/FinanceView.kt` | 69 | `Core/Logic/FinanceViewLogic.swift` | compilato+test |
@@ -230,7 +257,9 @@ Totale (alla baseline): 249 file Kotlin (alle baseline precedenti 242 e 211).
 | 🧪 `data/finance/FinanceRepositoryTest.kt` | 204 | `SiciliaHostTests/FinanceLocalTests.swift` | scritto (2026-11-07, Android `2165058`, sul telefono; non compilato) |
 | 🧪 `data/finance/FinanceStoreTest.kt` | 63 | `SiciliaHostTests/FinanceLocalTests.swift` | scritto (2026-11-07, Android `2165058`, sul telefono; non compilato) |
 | 🧪 `data/finance/JoinMoneyTest.kt` | 25 | `SiciliaHostTests/FinanceLocalTests.swift` | scritto (2026-11-07, Android `2165058`, sul telefono; non compilato) |
-| 🧪 `ui/finance/FinanceListKeysTest.kt` | 47 | `SiciliaHostTests/FinanceViewTests.swift` | compilato, verde |
+| `ui/finance/FinanceHub.kt` | 69 | `Core/Logic/FinanceHub.swift` | scritto+test |
+| 🧪 `ui/finance/FinanceHubTest.kt` | 57 | `SiciliaHostTests/HubTests.swift` | scritto |
+| 🧪 `ui/finance/FinanceViewTest.kt` | 34 | `SiciliaHostTests/FinanceViewTests.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
 
 ## F8 — Check-in Alloggiati
 
@@ -245,6 +274,8 @@ Totale (alla baseline): 249 file Kotlin (alle baseline precedenti 242 e 211).
 | `ui/checkin/ReceiptDialog.kt` | 59 | `Features/Checkin/CheckinNotices.swift` (`ReceiptDateSheet`, `DatePicker` nel fuso di Roma) | scritto (2026-11-06, Android `0688569`, sul telefono; non compilato) |
 | `ui/checkin/ReceiptOpener.kt` | 29 | `Core/Alloggiati/ReceiptFiles.swift` + `ReceiptSheet` (PDFKit) in `CheckinView.swift` | scritto (2026-11-06, Android `0688569`, sul telefono; non compilato) |
 | `ui/checkin/MrzScannerScreen.kt` | 280 | `Features/Checkin/MrzScannerView.swift` | compilato |
+| `ui/checkin/NewReservationDraft.kt` | 8 | `Core/Logic/CheckinLogic.swift, Features/Checkin/CheckinModel.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
+| 🧪 `ui/checkin/NewReservationDraftTest.kt` | 14 | `SiciliaHostTests/CheckinTests.swift` | compilato (portato prima del 2026-11-10; riga aggiunta il 2026-12-01) |
 
 ## F9 — Case, sito, posizione, membri e inviti
 
@@ -270,7 +301,6 @@ Totale (alla baseline): 249 file Kotlin (alle baseline precedenti 242 e 211).
 | `ui/members/MembersLogic.kt` | 38 | `Core/Logic/MembersLogic.swift` | compilato+test |
 | `ui/members/MembersScreen.kt` | 279 | `Features/Members/MembersView.swift` | compilato |
 | `ui/members/MembersViewModel.kt` | 205 | `Features/Members/MembersView.swift` (`MembersModel`) | compilato |
-| `ui/property/CredentialsLogic.kt` | 12 | — (cancellato su Android il 2026-11-06; tolto anche su iOS) | n/a |
 | `ui/property/PropertyManagementViewModel.kt` | 321 | `Features/Cases/CasesModel.swift` (credenziali, import Excel); sync iCal → F10 | parziale→F10 |
 | `ui/site/SiteContentViewModel.kt` | 174 | `Features/Cases/CasesModel.swift` (`SiteContentModel`) | compilato |
 | `ui/site/SiteDraft.kt` | 265 | `Core/Logic/SiteDraftLogic.swift` | compilato+test |
@@ -299,7 +329,6 @@ Totale (alla baseline): 249 file Kotlin (alle baseline precedenti 242 e 211).
 | 🧪 `ui/invite/PendingInviteTest.kt` | 24 | `SiciliaHostTests/OnboardingTests.swift` | scritto |
 | 🧪 `ui/members/InviteFormTest.kt` | 104 | `SiciliaHostTests/MembersTests.swift` | compilato, verde |
 | 🧪 `ui/members/MembersLogicTest.kt` | 71 | `SiciliaHostTests/MembersTests.swift` | compilato, verde |
-| 🧪 `ui/property/CredentialsLogicTest.kt` | 33 | — (cancellato su Android il 2026-11-06; tolto anche su iOS) | n/a |
 | 🧪 `ui/property/PropertyManagementViewModelTest.kt` | 28 | `SiciliaHostTests/CaseLogicTests.swift` (`SiteTrackTests`) | compilato, verde |
 | 🧪 `ui/site/SiteDraftSaverTest.kt` | 46 | `SiciliaHostTests/CaseLogicTests.swift` (andata e ritorno `Codable`) | compilato, verde |
 | 🧪 `ui/site/SiteDraftTest.kt` | 389 | `SiciliaHostTests/SiteDraftTests.swift` | compilato, verde |
@@ -326,6 +355,11 @@ Totale (alla baseline): 249 file Kotlin (alle baseline precedenti 242 e 211).
 | 🧪 `ui/wizard/importing/OwnershipDeclarationTest.kt` | 20 | `SiciliaHostTests/ListingImportTests.swift` | compilato, verde |
 | 🧪 `ui/wizard/importing/ListingImportTest.kt` | 107 | `SiciliaHostTests/ListingImportTests.swift` | compilato, verde |
 | 🧪 `ui/wizard/importing/ImportRepositoryTest.kt` | 28 | `SiciliaHostTests/ListingImportTests.swift` | compilato, verde |
+| `ui/cases/TvLogic.kt` | 68 | `Core/Logic/TvLogic.swift` | scritto+test |
+| `ui/cases/TvSection.kt` | 158 | `Features/Cases/TvSection.swift` | scritto |
+| `ui/cases/TvViewModel.kt` | 182 | `Features/Cases/TvModel.swift` | scritto+test |
+| 🧪 `ui/cases/TvLogicTest.kt` | 98 | `SiciliaHostTests/TvTests.swift` | scritto |
+| 🧪 `ui/cases/TvViewModelTest.kt` | 244 | `SiciliaHostTests/TvTests.swift` | scritto |
 
 ## F10 — Sfondo, notifiche e sincronizzazioni
 
